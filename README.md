@@ -1,0 +1,1 @@
+# Reconhecimento-de-Objetos-com-Orange-Pi-Zero-3-e-Webcam-do-Desktop
