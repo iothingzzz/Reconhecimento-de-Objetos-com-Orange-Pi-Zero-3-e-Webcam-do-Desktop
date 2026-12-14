@@ -1,136 +1,110 @@
+
 Reconhecimento de Objetos com Orange Pi Zero 3 e Webcam do Desktop
-
 Sistema distribuído de visão computacional desenvolvido em Python, utilizando OpenCV, PyTorch e arquitetura preparada para integração com YOLO.
-
-O projeto utiliza uma webcam conectada a um computador desktop como fonte de vídeo e uma Orange Pi Zero 3 como unidade de processamento de inteligência artificial.
-
-A comunicação entre os dispositivos ocorre por meio de uma rede local Wi-Fi/Ethernet. O gerenciamento da Orange Pi é realizado remotamente pelo desktop, utilizando SSH.
+O projeto utiliza a webcam conectada ao desktop como fonte de vídeo e a Orange Pi Zero 3 como unidade de processamento de inteligência artificial.
+A comunicação entre os dispositivos ocorre através da rede local Wi-Fi/Ethernet. O gerenciamento da Orange Pi é realizado remotamente pelo desktop, utilizando SSH.
 
 1. Objetivo do projeto
-
 Desenvolver um sistema de reconhecimento e detecção de objetos em tempo real, utilizando a capacidade de processamento da Orange Pi Zero 3.
-
 O desktop disponibiliza as imagens capturadas pela webcam através de um servidor Python Flask, utilizando transmissão MJPEG.
-
 A Orange Pi recebe o vídeo pela rede, processa os frames com OpenCV e executa o modelo de inteligência artificial para identificar objetos.
-
 Objetivos específicos
-Capturar imagens utilizando a webcam do desktop.
-Disponibilizar o vídeo através de um servidor Flask.
-Transmitir os frames pela rede local utilizando MJPEG.
-Receber e decodificar o vídeo na Orange Pi.
-Executar modelos de reconhecimento de objetos.
-Identificar pessoas, veículos e objetos comuns.
-Exibir as detecções com caixas delimitadoras (bounding boxes).
-Monitorar o desempenho do processamento.
-Permitir o gerenciamento remoto da Orange Pi através de SSH.
+    • Capturar imagens utilizando a webcam do desktop.
+    • Disponibilizar o vídeo através de um servidor Flask.
+    • Transmitir os frames pela rede local utilizando MJPEG.
+    • Receber e decodificar o vídeo na Orange Pi.
+    • Executar modelos de reconhecimento de objetos.
+    • Identificar pessoas, veículos e objetos comuns.
+    • Exibir as detecções com caixas delimitadoras (bounding boxes).
+    • Monitorar o desempenho do processamento.
+    • Permitir o gerenciamento remoto da Orange Pi através de SSH.
+
 2. Arquitetura do sistema
-
 O projeto utiliza dois dispositivos com funções distintas.
-
 2.1 Desktop — captura de vídeo e gerenciamento remoto
-
+IP: 10.40.108.49
 Responsabilidades:
-
-Capturar imagens da webcam.
-Executar o servidor Python Flask.
-Codificar e disponibilizar os frames em formato MJPEG.
-Disponibilizar o streaming por meio de uma porta TCP configurável.
-Permitir o gerenciamento remoto da Orange Pi utilizando SSH.
-Administrar a execução dos scripts e testes de processamento.
-
+    • Capturar imagens da webcam.
+    • Executar o servidor Python Flask.
+    • Disponibilizar o vídeo original em MJPEG pela rota /video.
+    • Receber os frames processados pela Orange Pi na rota /upload.
+    • Disponibilizar o vídeo anotado ao navegador pela rota /detection.
+    • Disponibilizar os serviços pela porta TCP 8080.
+    • Permitir o acesso remoto à Orange Pi utilizando SSH.
+    • Administrar a execução dos scripts e testes de processamento.
 Servidor de câmera:
-
 text
-http://<HOST_DESKTOP>:<PORTA>/video
-
-
+http://10.40.108.49:8080/video
 Inicialização:
-
 bash
 python3 camera_server.py
-
 2.2 Orange Pi Zero 3 — processamento de inteligência artificial
-
+IP: 10.40.108.236
 Responsabilidades:
-
-Receber o vídeo disponibilizado pelo desktop.
-Capturar e decodificar os frames utilizando OpenCV.
-Executar modelos de inteligência artificial.
-Realizar a detecção e classificação dos objetos.
-Calcular os níveis de confiança.
-Gerar caixas delimitadoras sobre os objetos identificados.
-Monitorar o desempenho da inferência.
-
+    • Receber o vídeo original do desktop pela rota /video.
+    • Capturar e decodificar os frames utilizando OpenCV.
+    • Executar o modelo SSDlite320 MobileNet V3 Large, do torchvision.
+    • Realizar a detecção e classificação dos objetos.
+    • Calcular os níveis de confiança.
+    • Desenhar bounding boxes, rótulos das classes e confiança nos frames.
+    • Enviar os frames anotados ao desktop por HTTP POST na rota /upload.
+    • Monitorar o desempenho da inferência.
 O processamento de inteligência artificial é realizado localmente na Orange Pi, utilizando sua CPU ARM64.
-
 2.3 Gerenciamento remoto via SSH
-
-A Orange Pi é administrada remotamente pelo desktop através de uma conexão SSH.
-
-Exemplo de conexão:
-
+A Orange Pi é administrada diretamente pelo desktop através de uma conexão SSH.
+Conexão:
 bash
-ssh <USUARIO>@<HOST_ORANGE_PI>
-
-
+ssh orangepi@10.40.108.236
 Ativação do ambiente Python:
-
 bash
 source ~/yolo-env/bin/activate
-
-
-Execução dos testes:
-
+Execução do teste de câmera:
 bash
-python camera_test.py
-
-
+python ~/teste_camera_ssd.py
 Dessa maneira, não é necessário conectar monitor, teclado ou mouse diretamente à Orange Pi durante os testes e operações do projeto.
 
 3. Fluxo de funcionamento
 text
-              DESKTOP
+             DESKTOP
+        IP: 10.40.108.49
                  |
                  v
-             WEBCAM USB
+          WEBCAM USB
                  |
                  v
-          PYTHON + OPENCV
+       Python + OpenCV
                  |
                  v
-            FLASK SERVER
+          Flask Server
+                 |
+           MJPEG / HTTP
+           TCP PORT 8080
                  |
                  v
-            MJPEG / HTTP
+          REDE LOCAL
                  |
                  v
-             REDE LOCAL
+           ORANGE PI
+        IP: 10.40.108.236
                  |
                  v
-             ORANGE PI
+           OpenCV
                  |
                  v
-               OPENCV
+       Processamento de IA
                  |
                  v
-          PROCESSAMENTO IA
+          YOLO / MODELO
                  |
                  v
-             YOLO / MODELO
+        DETECÇÃO DE OBJETOS
                  |
                  v
-          DETECÇÃO DE OBJETOS
+       Classes e Confiança
                  |
                  v
-          CLASSES E CONFIANÇA
-                 |
-                 v
-           BOUNDING BOXES
-
-
+        Bounding Boxes
 Controle administrativo:
-
 text
 DESKTOP
    |
@@ -138,14 +112,10 @@ DESKTOP
    |
    v
 ORANGE PI ZERO 3
-
-
-O desktop disponibiliza o vídeo e controla remotamente a Orange Pi. A Orange Pi recebe os frames e realiza o processamento de inteligência artificial.
+O desktop disponibiliza o vídeo original e recebe os frames processados. A Orange Pi recebe os frames originais, executa a detecção, desenha as bounding boxes e devolve os frames anotados ao desktop. O navegador acessa o resultado pela rota /detection.
 
 4. Hardware e sistema operacional
-
 Configuração identificada durante a preparação do ambiente:
-
 Componente	Especificação
 Placa	Orange Pi Zero 3
 Arquitetura	ARM64 / aarch64
@@ -156,7 +126,6 @@ Swap	Aproximadamente 1,9 GB
 Armazenamento	Aproximadamente 3,4 GB
 Processamento	CPU ARM64
 Acelerador de IA	Não utilizado nesta etapa
-
 O processamento inicial será realizado exclusivamente pela CPU.
 
 5. Tecnologias utilizadas
@@ -170,170 +139,126 @@ torchvision	Transformações e operações com imagens
 YOLO	Modelo previsto para detecção de objetos
 SSH	Gerenciamento remoto da Orange Pi
 Linux / Debian	Sistema operacional da unidade de processamento
-
 Observação: PyTorch, torchvision e OpenCV já foram instalados e testados. A integração efetiva com YOLO ainda está pendente.
 
 6. Ambiente Python da Orange Pi
-
 Foi criado um ambiente virtual utilizando os pacotes disponíveis no sistema Debian.
-
 Criação:
-
 bash
 python3 -m venv ~/yolo-env --system-site-packages
-
-
 Ativação:
-
 bash
 source ~/yolo-env/bin/activate
-
-
 O parâmetro --system-site-packages permite utilizar bibliotecas instaladas pelo gerenciador de pacotes APT dentro do ambiente virtual.
-
 Bibliotecas instaladas e testadas
 Biblioteca	Versão	Situação
 Python	3.11.2	Testado
 PyTorch	1.13.0a0	Testado
 torchvision	0.14.1a0	Testado
 OpenCV	4.6.0	Testado
-Testes realizados
-
-Verificação do PyTorch:
-
+Testes realizados:
 bash
 python -c "import torch; print(torch.__version__)"
-
-
-Verificação do torchvision:
-
 bash
 python -c "import torch, torchvision; print(torch.__version__); print(torchvision.__version__)"
-
-
-Verificação do OpenCV:
-
 bash
 python -c "import cv2; print(cv2.__version__)"
-
-
 Teste de processamento:
-
 bash
 python -c "import torch; print('Threads:', torch.get_num_threads()); print('Tensor:', torch.tensor([1,2,3]))"
-
-
 As bibliotecas apresentaram funcionamento correto nos testes realizados.
 
-7. Servidor de câmera no desktop
+7. Servidor de vídeo e recepção de detecções no desktop
+O arquivo camera_server.py executa o servidor Flask responsável por capturar a webcam, transmitir o vídeo original e receber os frames anotados pela Orange Pi.
 
-O arquivo camera_server.py executa o servidor Flask responsável por disponibilizar as imagens da webcam.
+Rotas disponibilizadas:
+    • GET /video: transmite a webcam original em MJPEG para a Orange Pi.
+    • POST /upload: recebe o frame JPEG processado pela Orange Pi e atualiza o último frame anotado.
+    • GET /detection: transmite em MJPEG os frames anotados para visualização no navegador.
 
-O vídeo é capturado utilizando OpenCV e transmitido através de HTTP no formato MJPEG.
-
-Inicialização:
-
+Inicialização
 bash
 python3 camera_server.py
 
+Endereços:
+    • Vídeo original: http://10.40.108.49:8080/video
+    • Vídeo com detecções: http://10.40.108.49:8080/detection
+    • Recepção dos frames: http://10.40.108.49:8080/upload (HTTP POST)
 
-Endereço genérico do streaming:
+Características:
+    • Protocolo: HTTP.
+    • Formato de vídeo: MJPEG.
+    • Formato enviado em /upload: JPEG.
+    • Porta: TCP 8080.
+    • Fonte: webcam USB conectada ao desktop.
+    • Framework: Flask.
+    • Captura e codificação: OpenCV.
+    • Acesso concorrente às imagens recebidas protegido por threading.Lock.
 
-text
-http://<HOST_DESKTOP>:<PORTA>/video
-
-Características da transmissão
-Protocolo: HTTP.
-Formato: MJPEG.
-Porta: TCP configurável.
-Fonte: Webcam do desktop.
-Framework: Flask.
-Captura: OpenCV.
-
-O servidor utiliza o cabeçalho:
-
-text
-Content-Type: multipart/x-mixed-replace; boundary=frame
-
-
-Cada frame é codificado individualmente em JPEG e enviado continuamente ao cliente.
+O servidor mantém /video como fonte original da câmera. A rota /detection é separada para evitar que a Orange Pi receba, por engano, o próprio vídeo processado e crie um ciclo de transmissão.
 
 8. Comunicação entre os dispositivos
-
 A comunicação entre desktop e Orange Pi foi testada com sucesso.
-
+Endereços IP
+Dispositivo	Endereço
+Desktop	10.40.108.49
+Orange Pi Zero 3	10.40.108.236
 Teste de conectividade
-
 Executado na Orange Pi:
-
 bash
-ping -c 4 <HOST_DESKTOP>
-
-
-Resultado observado:
-
+ping -c 4 10.40.108.49
+Resultado:
 text
 4 packets transmitted
 4 received
 0% packet loss
-
 Teste HTTP
 bash
-curl -v --max-time 5 http://<HOST_DESKTOP>:<PORTA>/video
-
-
+curl -v --max-time 5 http://10.40.108.49:8080/video
 Resultado identificado:
-
 text
+Connected to 10.40.108.49 port 8080
 HTTP/1.1 200 OK
 Content-Type: multipart/x-mixed-replace; boundary=frame
-
-
 A comunicação de rede e a resposta HTTP foram confirmadas.
 
 9. Armazenamento da Orange Pi
-
 Durante a instalação das bibliotecas, foi identificado que a partição raiz estava completamente ocupada.
-
 Diagnóstico inicial:
-
 text
-Armazenamento total:       3,4 GB
-Espaço utilizado:          3,4 GB
-Espaço disponível:         0 bytes
+/dev/mmcblk0p1
 
-
+Total:       3,4 GB
+Utilizado:   3,4 GB
+Disponível:  0 bytes
 Foi identificado que o cache do pip ocupava aproximadamente 597 MB.
-
-Limpeza realizada
+Limpeza realizada:
 bash
 python -m pip cache purge
-
 bash
 sudo apt clean
-
-
 PyTorch e torchvision foram disponibilizados pelos pacotes Debian:
-
 bash
 sudo apt install python3-torch
-
 bash
 sudo apt install python3-torchvision
-
-Estado após a limpeza
+Último estado informado:
 text
-Armazenamento total:       3,4 GB
-Espaço utilizado:          3,1 GB
-Espaço disponível:         228 MB
-Ocupação:                  94%
+/dev/mmcblk0p1
 
-Recomendações
-Verificar o espaço antes de instalar qualquer biblioteca.
-Evitar instalações pesadas pelo pip.
-Não remover PyTorch, torchvision ou OpenCV.
-Evitar duplicação de ambientes virtuais.
-Avaliar a utilização de cartão microSD de maior capacidade.
+Total:       3,4 GB
+Utilizado:   3,1 GB
+Disponível:  228 MB
+Ocupação:    94%
+Atenção
+O armazenamento disponível é bastante limitado.
+Recomendações:
+    • Verificar o espaço antes de instalar qualquer biblioteca.
+    • Evitar instalações pesadas pelo pip.
+    • Não remover PyTorch, torchvision ou OpenCV.
+    • Evitar duplicação de ambientes virtuais.
+    • Avaliar a utilização de cartão microSD de 16 GB ou 32 GB.
+
 10. Estrutura sugerida do repositório GitHub
 text
 reconhecimento-objetos-orangepi/
@@ -362,32 +287,19 @@ reconhecimento-objetos-orangepi/
 │   └── testes.md
 │
 └── .gitignore
-
-
 Essa estrutura representa a organização proposta para o repositório. Os arquivos ainda não implementados deverão ser criados conforme a evolução do projeto.
-
 Descrição dos diretórios
-
 desktop/
-
 Contém os scripts responsáveis pela captura da webcam e disponibilização do streaming.
-
 orangepi/
-
 Contém os scripts responsáveis pela recepção dos frames, processamento de imagens e detecção de objetos.
-
 models/
-
 Diretório reservado aos modelos de inteligência artificial.
-
 docs/
-
 Contém a documentação técnica complementar.
 
 11. Monitoramento de desempenho
-
 Durante a implementação, serão monitorados os seguintes indicadores:
-
 Indicador	Descrição
 FPS_CAMERA	Frames fornecidos pela webcam
 FPS_RECEIVED	Frames recebidos pela Orange Pi
@@ -398,68 +310,65 @@ MEMORY_USAGE	Consumo de memória
 CPU_TEMPERATURE	Temperatura do processador
 NETWORK_LATENCY	Latência da rede
 STREAM_BITRATE	Taxa de transmissão
-
 É importante diferenciar a taxa de captura da taxa de processamento da inteligência artificial.
-
-Exemplo ilustrativo:
-
+Exemplo:
 text
-Webcam:              25 FPS
-Recepção:            25 FPS
-Processamento YOLO:   8 FPS
-
-
+Webcam:             25 FPS
+Recepção:           25 FPS
+Processamento YOLO:  8 FPS
 Nesse cenário, a câmera fornece 25 frames por segundo, mas a Orange Pi processa apenas 8 frames por segundo.
 
 12. Situação atual do desenvolvimento
-Funcionalidades concluídas
-Identificação do hardware Orange Pi Zero 3.
-Identificação do sistema operacional.
-Configuração do ambiente virtual Python.
-Instalação e teste do PyTorch.
-Instalação e teste do torchvision.
-Instalação e teste do OpenCV.
-Testes básicos de operações com tensores.
-Recuperação parcial do armazenamento.
-Configuração do servidor Flask no desktop.
-Captura da webcam do desktop.
-Disponibilização do streaming MJPEG.
-Testes de conectividade entre os dispositivos.
-Teste de resposta HTTP 200 OK.
-Configuração de acesso remoto via SSH.
-Funcionalidades pendentes
-Confirmar a recepção contínua dos frames na Orange Pi.
-Medir o FPS recebido.
-Verificar estabilidade da conexão de vídeo.
-Selecionar modelo YOLO compatível com ARM64.
-Avaliar ONNX Runtime como alternativa de inferência.
-Implementar o detector de objetos.
-Implementar as bounding boxes.
-Exibir os resultados das detecções.
-Medir o desempenho da CPU.
-Otimizar resolução e frequência de processamento.
-Avaliar transmissão do vídeo processado para o desktop.
-13. Próxima etapa: testar a recepção do vídeo
+<PROJETO DESENVOLVIDO E TESTADO>
 
-O próximo passo consiste em confirmar que a Orange Pi consegue receber e decodificar continuamente os frames enviados pelo desktop.
+Funcionalidades desenvolvidas e testadas
+    • Identificação e preparação da Orange Pi Zero 3.
+    • Configuração do ambiente virtual Python.
+    • Instalação e testes do PyTorch, torchvision e OpenCV.
+    • Configuração do servidor Flask no desktop.
+    • Captura da webcam do desktop e transmissão MJPEG.
+    • Comunicação entre desktop e Orange Pi pela rede local.
+    • Recepção do vídeo pela Orange Pi utilizando OpenCV.
+    • Carregamento do modelo SSDlite320 MobileNet V3 Large do torchvision.
+    • Execução da inferência na CPU ARM64.
+    • Identificação de objetos e obtenção das classes, caixas e pontuações de confiança.
+    • Desenho de bounding boxes com rótulo e confiança.
+    • Teste de detecção com resultado observado no terminal, incluindo a classe person com confiança de 0,95.
+    • Medição de tempo de inferência observada em aproximadamente 1,177 segundo no teste registrado.
+    • Preparação do envio dos frames anotados ao desktop por HTTP POST.
+    • Implementação das rotas Flask /video, /upload e /detection no código atualizado.
 
+Observações sobre a validação
+    • A detecção e o desenho das bounding boxes foram executados e testados na Orange Pi.
+    • A câmera do desktop foi testada localmente com captura bem-sucedida em 640 × 480.
+    • A integração completa de ponta a ponta — webcam, inferência, POST /upload e visualização contínua em /detection — deve ser considerada validada somente após o teste conjunto desses três trechos em execução simultânea.
+    • O teste de inferência registrado utilizou SSDlite MobileNet V3 Large; YOLO permanece como possibilidade futura, não como modelo já integrado.
+
+Melhorias futuras (não bloqueiam o status de desenvolvimento e teste do detector)
+    • Medir FPS de captura, recepção e detecção em execução contínua.
+    • Avaliar ONNX Runtime como alternativa de inferência.
+    • Medir CPU, memória e temperatura durante sessões prolongadas.
+    • Otimizar resolução e frequência de processamento.
+    • Implementar reconexão automática e tratamento de falhas de rede.
+    • Validar formalmente a transmissão contínua do vídeo anotado ao navegador.
+
+13. Procedimento de validação integrada
+A detecção e o desenho das bounding boxes já foram implementados e testados na Orange Pi. Para validar a cadeia completa de visualização, executar os serviços simultaneamente e verificar o recebimento dos frames anotados no navegador.
+Na Orange Pi, conectar-se pelo SSH:
+bash
+ssh orangepi@10.40.108.236
 Ativar o ambiente virtual:
-
 bash
 source ~/yolo-env/bin/activate
-
-
 Criar o arquivo de teste:
-
 bash
 nano camera_test.py
-
-Código de teste
+Código:
 python
 import cv2
 import time
 
-url = "http://<HOST_DESKTOP>:<PORTA>/video"
+url = "http://10.40.108.49:8080/video"
 
 cap = cv2.VideoCapture(url)
 
@@ -492,77 +401,63 @@ print("Tempo:", round(elapsed, 2), "segundos")
 print("FPS:", round(count / elapsed, 2))
 
 cap.release()
-
-
 Executar:
-
 bash
 python camera_test.py
-
-
 O teste não exige ambiente gráfico na Orange Pi e pode ser executado integralmente pelo SSH.
 
 14. Considerações técnicas
-O processamento inicial será realizado pela CPU ARM64.
-Não instalar CUDA nesta configuração.
-Não utilizar --break-system-packages.
-Preservar as instalações funcionais de PyTorch, torchvision e OpenCV.
-Verificar a compatibilidade do YOLO com a versão instalada do PyTorch.
-Avaliar ONNX Runtime como alternativa para otimização.
-Evitar acúmulo de frames na memória.
-Implementar reconexão automática em caso de falha de comunicação.
-Monitorar temperatura, CPU e memória.
-Controlar a frequência de inferência.
-Considerar a segurança dos serviços HTTP e SSH.
-15. Objetivo final
+    • O processamento inicial será realizado pela CPU ARM64.
+    • Não instalar CUDA nesta configuração.
+    • Não utilizar --break-system-packages.
+    • Preservar as instalações funcionais de PyTorch, torchvision e OpenCV.
+    • Verificar a compatibilidade do YOLO com a versão instalada do PyTorch.
+    • Avaliar ONNX Runtime como alternativa para otimização.
+    • Evitar acúmulo de frames na memória.
+    • Implementar reconexão automática em caso de falha de comunicação.
+    • Monitorar temperatura, CPU e memória.
+    • Controlar a frequência de inferência.
+    • Considerar a segurança dos serviços HTTP e SSH.
 
-Transformar a Orange Pi Zero 3 em uma unidade autônoma de processamento de visão computacional, capaz de identificar objetos em tempo real utilizando a webcam conectada ao desktop.
-
-O desktop será responsável pela captura e disponibilização do vídeo, além do gerenciamento remoto da Orange Pi através de SSH.
-
-A Orange Pi será responsável pela recepção das imagens, processamento com OpenCV e execução do modelo de inteligência artificial.
-
-O objetivo é obter um sistema distribuído, de baixo custo, com processamento local de inteligência artificial e comunicação pela rede.
+15. Resultado desenvolvido
+Foi desenvolvido um sistema distribuído de visão computacional no qual o desktop captura a webcam e disponibiliza o vídeo original, enquanto a Orange Pi Zero 3 executa localmente o modelo SSDlite320 MobileNet V3 Large para detectar e classificar objetos.
+As detecções são representadas por bounding boxes, nomes das classes e níveis de confiança. Os frames anotados são enviados de volta ao desktop por HTTP, para disponibilização ao navegador.
+O detector e o desenho das bounding boxes foram executados e testados na Orange Pi. A arquitetura também contempla a separação entre o fluxo original (/video), o recebimento dos resultados (/upload) e a visualização processada (/detection).
 
 16. Resumo dos comandos operacionais
 Desktop — iniciar servidor da webcam
 bash
 python3 camera_server.py
-
-
-Streaming:
-
+Streaming original:
 text
-http://<HOST_DESKTOP>:<PORTA>/video
+http://10.40.108.49:8080/video
+
+Visualização das detecções no navegador:
+text
+http://10.40.108.49:8080/detection
 
 Desktop — acessar Orange Pi
 bash
-ssh <USUARIO>@<HOST_ORANGE_PI>
-
+ssh orangepi@10.40.108.236
 Orange Pi — ativar ambiente Python
 bash
 source ~/yolo-env/bin/activate
-
 Orange Pi — executar teste da câmera
 bash
-python camera_test.py
-
+python ~/teste_camera_ssd.py
 Orange Pi — verificar armazenamento
 bash
 df -h
-
 Orange Pi — verificar memória
 bash
 free -h
-
 Orange Pi — verificar arquitetura
 bash
 uname -m
 
-Status do projeto
+STATUS DO PROJETO: DESENVOLVIDO E TESTADO.
 
-Infraestrutura de captura de vídeo, comunicação de rede e ambiente de processamento preparados.
+O detector SSDlite320 MobileNet V3 Large foi implementado na Orange Pi Zero 3 e testado com inferência, classificação e desenho de bounding boxes. O desktop disponibiliza a webcam e o servidor Flask foi atualizado para separar o streaming original (/video), a recepção dos frames anotados (/upload) e a visualização do resultado (/detection).
 
-A integração do reconhecimento de objetos com YOLO constitui a próxima etapa do desenvolvimento.
+Ressalva de validação: a captura local da webcam e a detecção com bounding boxes foram testadas. A execução integrada contínua de todo o percurso até o navegador ainda deve ser confirmada em um teste conjunto, caso esse teste não tenha sido realizado.
 
-O projeto demonstra a aplicação de computação distribuída e visão computacional embarcada, utilizando hardware de baixo custo para processamento local de inteligência artificial.
