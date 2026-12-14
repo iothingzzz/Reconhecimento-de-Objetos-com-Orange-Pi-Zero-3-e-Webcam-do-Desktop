@@ -1,6 +1,6 @@
 
 Reconhecimento de Objetos com Orange Pi Zero 3 e Webcam do Desktop
-Sistema distribuído de visão computacional desenvolvido em Python, utilizando OpenCV, PyTorch e arquitetura preparada para integração com YOLO.
+Sistema distribuído de visão computacional desenvolvido em Python, utilizando OpenCV, PyTorch e arquitetura preparada para integração com modelo SSDlite320 MobileNet V3 Large, do torchvision.
 O projeto utiliza a webcam conectada ao desktop como fonte de vídeo e a Orange Pi Zero 3 como unidade de processamento de inteligência artificial.
 A comunicação entre os dispositivos ocorre através da rede local Wi-Fi/Ethernet. O gerenciamento da Orange Pi é realizado remotamente pelo desktop, utilizando SSH.
 
@@ -94,7 +94,7 @@ text
        Processamento de IA
                  |
                  v
-          YOLO / MODELO
+SSDlite320 MobileNet V3 Large, do torchvision / MODELO
                  |
                  v
         DETECÇÃO DE OBJETOS
@@ -136,7 +136,7 @@ Flask	Servidor HTTP de vídeo
 MJPEG	Transmissão de imagens pela rede
 PyTorch	Plataforma de processamento de inteligência artificial
 torchvision	Transformações e operações com imagens
-YOLO	Modelo previsto para detecção de objetos
+SSDlite320 MobileNet V3 Large	Modelo previsto para detecção de objetos
 SSH	Gerenciamento remoto da Orange Pi
 Linux / Debian	Sistema operacional da unidade de processamento
 Observação: PyTorch, torchvision e OpenCV já foram instalados e testados. A integração efetiva com YOLO ainda está pendente.
@@ -461,3 +461,16 @@ O detector SSDlite320 MobileNet V3 Large foi implementado na Orange Pi Zero 3 e 
 
 Ressalva de validação: a captura local da webcam e a detecção com bounding boxes foram testadas. A execução integrada contínua de todo o percurso até o navegador ainda deve ser confirmada em um teste conjunto, caso esse teste não tenha sido realizado.
 
+
+Justificativa técnica para a escolha do SSDLite320 MobileNetV3 Large em vez do YOLO
+A escolha do modelo SSDLite320 MobileNetV3 Large, disponibilizado pela biblioteca Torchvision, em detrimento da arquitetura YOLO, foi motivada principalmente pelas limitações de recursos computacionais e de armazenamento da Orange Pi, utilizada como plataforma embarcada para o processamento das imagens.
+
+A Orange Pi possui recursos de hardware mais limitados quando comparada a computadores convencionais, especialmente em relação à memória RAM, capacidade de armazenamento e processamento. Nesse contexto, tornou-se necessário selecionar uma arquitetura de detecção de objetos que apresentasse um equilíbrio entre precisão, velocidade de inferência e consumo de recursos.
+
+O SSDLite320 MobileNetV3 Large foi escolhido por apresentar uma arquitetura otimizada para dispositivos com recursos computacionais restritos. Sua estrutura combina a rede MobileNetV3 Large, responsável pela extração de características das imagens, com o detector SSDLite, responsável pela identificação e localização dos objetos.
+
+Além disso, o modelo possui aproximadamente 3,44 milhões de parâmetros e utiliza imagens de entrada com resolução de 320 × 320 pixels, características que favorecem sua utilização em sistemas embarcados.
+
+Embora o YOLO também possua versões compactas e otimizadas para dispositivos de baixo desempenho, sua utilização exigiria uma avaliação adicional de consumo de memória, armazenamento e processamento na plataforma disponível. Considerando as limitações identificadas no ambiente de desenvolvimento, optou-se pelo SSDLite320 MobileNetV3 Large como alternativa mais adequada à infraestrutura disponível.
+
+A decisão permitiu implementar a detecção de objetos com geração de bounding boxes, identificação das classes e níveis de confiança, mantendo a comunicação entre a Orange Pi e o servidor Flask responsável pela visualização dos quadros processados.
