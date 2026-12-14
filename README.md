@@ -1,5 +1,3 @@
-# Reconhecimento-de-Objetos-com-Orange-Pi-Zero-3-e-Webcam-do-Desktop
-
 Reconhecimento de Objetos com Orange Pi Zero 3 e Webcam do Desktop
 
 Sistema distribuído de visão computacional desenvolvido em Python, utilizando OpenCV, PyTorch e arquitetura preparada para integração com YOLO.
