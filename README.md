@@ -2,9 +2,9 @@ Reconhecimento de Objetos com Orange Pi Zero 3 e Webcam do Desktop
 
 Sistema distribuído de visão computacional desenvolvido em Python, utilizando OpenCV, PyTorch e arquitetura preparada para integração com YOLO.
 
-O projeto utiliza a webcam conectada ao desktop como fonte de vídeo e a Orange Pi Zero 3 como unidade de processamento de inteligência artificial.
+O projeto utiliza uma webcam conectada a um computador desktop como fonte de vídeo e uma Orange Pi Zero 3 como unidade de processamento de inteligência artificial.
 
-A comunicação entre os dispositivos ocorre através da rede local Wi-Fi/Ethernet. O gerenciamento da Orange Pi é realizado remotamente pelo desktop, utilizando SSH.
+A comunicação entre os dispositivos ocorre por meio de uma rede local Wi-Fi/Ethernet. O gerenciamento da Orange Pi é realizado remotamente pelo desktop, utilizando SSH.
 
 1. Objetivo do projeto
 
@@ -30,21 +30,19 @@ O projeto utiliza dois dispositivos com funções distintas.
 
 2.1 Desktop — captura de vídeo e gerenciamento remoto
 
-IP: 10.40.108.49
-
 Responsabilidades:
 
 Capturar imagens da webcam.
 Executar o servidor Python Flask.
 Codificar e disponibilizar os frames em formato MJPEG.
-Disponibilizar o streaming pela porta TCP 8080.
-Permitir o acesso remoto à Orange Pi utilizando SSH.
+Disponibilizar o streaming por meio de uma porta TCP configurável.
+Permitir o gerenciamento remoto da Orange Pi utilizando SSH.
 Administrar a execução dos scripts e testes de processamento.
 
 Servidor de câmera:
 
 text
-http://10.40.108.49:8080/video
+http://<HOST_DESKTOP>:<PORTA>/video
 
 
 Inicialização:
@@ -53,8 +51,6 @@ bash
 python3 camera_server.py
 
 2.2 Orange Pi Zero 3 — processamento de inteligência artificial
-
-IP: 10.40.108.236
 
 Responsabilidades:
 
@@ -70,12 +66,12 @@ O processamento de inteligência artificial é realizado localmente na Orange Pi
 
 2.3 Gerenciamento remoto via SSH
 
-A Orange Pi é administrada diretamente pelo desktop através de uma conexão SSH.
+A Orange Pi é administrada remotamente pelo desktop através de uma conexão SSH.
 
-Conexão:
+Exemplo de conexão:
 
 bash
-ssh orangepi@10.40.108.236
+ssh <USUARIO>@<HOST_ORANGE_PI>
 
 
 Ativação do ambiente Python:
@@ -84,55 +80,53 @@ bash
 source ~/yolo-env/bin/activate
 
 
-Execução do teste de câmera:
+Execução dos testes:
 
 bash
-python ~/teste_camera_ssd.py
+python camera_test.py
 
 
 Dessa maneira, não é necessário conectar monitor, teclado ou mouse diretamente à Orange Pi durante os testes e operações do projeto.
 
 3. Fluxo de funcionamento
 text
-             DESKTOP
-        IP: 10.40.108.49
+              DESKTOP
                  |
                  v
-          WEBCAM USB
+             WEBCAM USB
                  |
                  v
-       Python + OpenCV
+          PYTHON + OPENCV
                  |
                  v
-          Flask Server
-                 |
-           MJPEG / HTTP
-           TCP PORT 8080
+            FLASK SERVER
                  |
                  v
-          REDE LOCAL
+            MJPEG / HTTP
                  |
                  v
-           ORANGE PI
-        IP: 10.40.108.236
+             REDE LOCAL
                  |
                  v
-           OpenCV
+             ORANGE PI
                  |
                  v
-       Processamento de IA
+               OPENCV
                  |
                  v
-          YOLO / MODELO
+          PROCESSAMENTO IA
                  |
                  v
-        DETECÇÃO DE OBJETOS
+             YOLO / MODELO
                  |
                  v
-       Classes e Confiança
+          DETECÇÃO DE OBJETOS
                  |
                  v
-        Bounding Boxes
+          CLASSES E CONFIANÇA
+                 |
+                 v
+           BOUNDING BOXES
 
 
 Controle administrativo:
@@ -203,14 +197,21 @@ Python	3.11.2	Testado
 PyTorch	1.13.0a0	Testado
 torchvision	0.14.1a0	Testado
 OpenCV	4.6.0	Testado
+Testes realizados
 
-Testes realizados:
+Verificação do PyTorch:
 
 bash
 python -c "import torch; print(torch.__version__)"
 
+
+Verificação do torchvision:
+
 bash
 python -c "import torch, torchvision; print(torch.__version__); print(torchvision.__version__)"
+
+
+Verificação do OpenCV:
 
 bash
 python -c "import cv2; print(cv2.__version__)"
@@ -230,18 +231,21 @@ O arquivo camera_server.py executa o servidor Flask responsável por disponibili
 
 O vídeo é capturado utilizando OpenCV e transmitido através de HTTP no formato MJPEG.
 
-Inicialização
+Inicialização:
+
 bash
 python3 camera_server.py
 
-Endereço do streaming
+
+Endereço genérico do streaming:
+
 text
-http://10.40.108.49:8080/video
+http://<HOST_DESKTOP>:<PORTA>/video
 
 Características da transmissão
 Protocolo: HTTP.
 Formato: MJPEG.
-Porta: TCP 8080.
+Porta: TCP configurável.
 Fonte: Webcam do desktop.
 Framework: Flask.
 Captura: OpenCV.
@@ -258,19 +262,15 @@ Cada frame é codificado individualmente em JPEG e enviado continuamente ao clie
 
 A comunicação entre desktop e Orange Pi foi testada com sucesso.
 
-Endereços IP
-Dispositivo	Endereço
-Desktop	10.40.108.49
-Orange Pi Zero 3	10.40.108.236
 Teste de conectividade
 
 Executado na Orange Pi:
 
 bash
-ping -c 4 10.40.108.49
+ping -c 4 <HOST_DESKTOP>
 
 
-Resultado:
+Resultado observado:
 
 text
 4 packets transmitted
@@ -279,13 +279,12 @@ text
 
 Teste HTTP
 bash
-curl -v --max-time 5 http://10.40.108.49:8080/video
+curl -v --max-time 5 http://<HOST_DESKTOP>:<PORTA>/video
 
 
 Resultado identificado:
 
 text
-Connected to 10.40.108.49 port 8080
 HTTP/1.1 200 OK
 Content-Type: multipart/x-mixed-replace; boundary=frame
 
@@ -299,17 +298,14 @@ Durante a instalação das bibliotecas, foi identificado que a partição raiz e
 Diagnóstico inicial:
 
 text
-/dev/mmcblk0p1
-
-Total:       3,4 GB
-Utilizado:   3,4 GB
-Disponível:  0 bytes
+Armazenamento total:       3,4 GB
+Espaço utilizado:          3,4 GB
+Espaço disponível:         0 bytes
 
 
 Foi identificado que o cache do pip ocupava aproximadamente 597 MB.
 
-Limpeza realizada:
-
+Limpeza realizada
 bash
 python -m pip cache purge
 
@@ -325,28 +321,19 @@ sudo apt install python3-torch
 bash
 sudo apt install python3-torchvision
 
-
-Último estado informado:
-
+Estado após a limpeza
 text
-/dev/mmcblk0p1
+Armazenamento total:       3,4 GB
+Espaço utilizado:          3,1 GB
+Espaço disponível:         228 MB
+Ocupação:                  94%
 
-Total:       3,4 GB
-Utilizado:   3,1 GB
-Disponível:  228 MB
-Ocupação:    94%
-
-Atenção
-
-O armazenamento disponível é bastante limitado.
-
-Recomendações:
-
+Recomendações
 Verificar o espaço antes de instalar qualquer biblioteca.
 Evitar instalações pesadas pelo pip.
 Não remover PyTorch, torchvision ou OpenCV.
 Evitar duplicação de ambientes virtuais.
-Avaliar a utilização de cartão microSD de 16 GB ou 32 GB.
+Avaliar a utilização de cartão microSD de maior capacidade.
 10. Estrutura sugerida do repositório GitHub
 text
 reconhecimento-objetos-orangepi/
@@ -414,12 +401,12 @@ STREAM_BITRATE	Taxa de transmissão
 
 É importante diferenciar a taxa de captura da taxa de processamento da inteligência artificial.
 
-Exemplo:
+Exemplo ilustrativo:
 
 text
-Webcam:             25 FPS
-Recepção:           25 FPS
-Processamento YOLO:  8 FPS
+Webcam:              25 FPS
+Recepção:            25 FPS
+Processamento YOLO:   8 FPS
 
 
 Nesse cenário, a câmera fornece 25 frames por segundo, mas a Orange Pi processa apenas 8 frames por segundo.
@@ -437,8 +424,7 @@ Recuperação parcial do armazenamento.
 Configuração do servidor Flask no desktop.
 Captura da webcam do desktop.
 Disponibilização do streaming MJPEG.
-Identificação dos endereços IP.
-Teste de conectividade entre os dispositivos.
+Testes de conectividade entre os dispositivos.
 Teste de resposta HTTP 200 OK.
 Configuração de acesso remoto via SSH.
 Funcionalidades pendentes
@@ -457,12 +443,6 @@ Avaliar transmissão do vídeo processado para o desktop.
 
 O próximo passo consiste em confirmar que a Orange Pi consegue receber e decodificar continuamente os frames enviados pelo desktop.
 
-Na Orange Pi, conectar-se pelo SSH:
-
-bash
-ssh orangepi@10.40.108.236
-
-
 Ativar o ambiente virtual:
 
 bash
@@ -474,14 +454,12 @@ Criar o arquivo de teste:
 bash
 nano camera_test.py
 
-
-Código:
-
+Código de teste
 python
 import cv2
 import time
 
-url = "http://10.40.108.49:8080/video"
+url = "http://<HOST_DESKTOP>:<PORTA>/video"
 
 cap = cv2.VideoCapture(url)
 
@@ -555,11 +533,11 @@ python3 camera_server.py
 Streaming:
 
 text
-http://10.40.108.49:8080/video
+http://<HOST_DESKTOP>:<PORTA>/video
 
 Desktop — acessar Orange Pi
 bash
-ssh orangepi@10.40.108.236
+ssh <USUARIO>@<HOST_ORANGE_PI>
 
 Orange Pi — ativar ambiente Python
 bash
@@ -567,7 +545,7 @@ source ~/yolo-env/bin/activate
 
 Orange Pi — executar teste da câmera
 bash
-python ~/teste_camera_ssd.py
+python camera_test.py
 
 Orange Pi — verificar armazenamento
 bash
@@ -581,5 +559,10 @@ Orange Pi — verificar arquitetura
 bash
 uname -m
 
+Status do projeto
 
-Status do projeto: infraestrutura de captura de vídeo, comunicação de rede e ambiente de processamento preparados. A integração do reconhecimento de objetos com YOLO constitui a próxima etapa do desenvolvimento.
+Infraestrutura de captura de vídeo, comunicação de rede e ambiente de processamento preparados.
+
+A integração do reconhecimento de objetos com YOLO constitui a próxima etapa do desenvolvimento.
+
+O projeto demonstra a aplicação de computação distribuída e visão computacional embarcada, utilizando hardware de baixo custo para processamento local de inteligência artificial.
